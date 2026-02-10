@@ -1,0 +1,106 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Helper function to check if user is authenticated
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    // Helper function to check if user is company owner
+    function isCompanyOwner(companyId) {
+      return isAuthenticated() && 
+        request.auth.uid == get(/databases/$(database)/documents/companies/$(companyId)).data.walletAddress;
+    }
+    
+    // Helper function to check if user is employee
+    function isEmployee(employeeId) {
+      return isAuthenticated() && 
+        request.auth.uid == get(/databases/$(database)/documents/employees/$(employeeId)).data.walletAddress;
+    }
+    
+    // Helper function to check if user is employee of company
+    function isEmployeeOfCompany(companyId) {
+      return isAuthenticated() && 
+        exists(/databases/$(database)/documents/employees/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/employees/$(request.auth.uid)).data.companyId == companyId;
+    }
+    
+    // Companies collection
+    match /companies/{companyId} {
+      // Allow read if user is company owner or employee of the company
+      allow read: if isAuthenticated() && 
+        (isCompanyOwner(companyId) || isEmployeeOfCompany(companyId));
+      
+      // Allow write only if user is company owner
+      allow write: if isCompanyOwner(companyId);
+      
+      // Allow create if user is authenticated and wallet matches
+      allow create: if isAuthenticated() && 
+        request.auth.uid == resource.data.walletAddress;
+    }
+    
+    // Employees collection
+    match /employees/{employeeId} {
+      // Allow read if user is the employee or company owner
+      allow read: if isAuthenticated() && 
+        (isEmployee(employeeId) || isCompanyOwner(resource.data.companyId));
+      
+      // Allow write only if user is company owner
+      allow write: if isAuthenticated() && 
+        isCompanyOwner(resource.data.companyId);
+      
+      // Allow create if user is company owner
+      allow create: if isAuthenticated() && 
+        isCompanyOwner(request.resource.data.companyId);
+    }
+    
+    // Transactions collection
+    match /transactions/{transactionId} {
+      // Allow read if user is authenticated
+      allow read: if isAuthenticated();
+      
+      // Allow write only for system operations (no user writes)
+      allow write: if false;
+      
+      // Allow create only for system operations
+      allow create: if isAuthenticated() && 
+        (request.resource.data.from == request.auth.uid || 
+         request.resource.data.type in ['admin_login', 'employee_login', 'data_tampering', 'data_inconsistency']);
+    }
+    
+    // File metadata collection (for GCP Storage integration)
+    match /file_metadata/{fileId} {
+      // Allow read if user is authenticated and has access to the file
+      allow read: if isAuthenticated() && 
+        (resource.data.ownerId == request.auth.uid || 
+         isCompanyOwner(resource.data.companyId) ||
+         isEmployeeOfCompany(resource.data.companyId));
+      
+      // Allow write only if user is file owner or company owner
+      allow write: if isAuthenticated() && 
+        (resource.data.ownerId == request.auth.uid || 
+         isCompanyOwner(resource.data.companyId));
+      
+      // Allow create if user is authenticated
+      allow create: if isAuthenticated() && 
+        request.resource.data.ownerId == request.auth.uid;
+    }
+    
+    // Test collection (for testing purposes - allow all access)
+    match /test/{document} {
+      allow read, write: if true;
+    }
+    
+    // System configuration collection
+    match /system_config/{configId} {
+      allow read: if isAuthenticated();
+      allow write: if false;
+    }
+    
+    // Audit logs collection
+    match /audit_logs/{logId} {
+      allow read: if isAuthenticated();
+      allow write: if false;
+    }
+  }
+}

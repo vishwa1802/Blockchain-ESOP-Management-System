@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Blockchain ESOP Management System</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+    <div id="loginScreen" class="auth-container">
+        <div class="blockchain-badge">
+            <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                <path d="M12 2L2 7v10c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V7l-10-5z"/>
+            </svg>
+            <span>Blockchain Secured</span>
+        </div>
+        <h1>ESOP Login</h1>
+        <p>Sign in to access your blockchain-based ESOP account</p>
+        
+        <div class="role-selector">
+            <button class="role-btn active" data-role="employee">Employee</button>
+            <button class="role-btn" data-role="admin">Admin</button>
+        </div>
+
+        <div id="alertContainer"></div>
+
+        <form id="loginForm">
+            <div class="form-group">
+                <label>Email</label>
+                <input type="email" id="loginEmail" required>
+            </div>
+            <div class="form-group" id="companyIdRow" style="display:block">
+                <label>Company ID</label>
+                <input type="text" id="loginCompanyId" placeholder="e.g. company_abc_123" autocomplete="off">
+                <small>Ask your company admin for the Company ID.</small>
+            </div>
+            <div class="form-group" id="passwordRow" style="display:none">
+                <label>Password</label>
+                <input type="password" id="loginPassword" autocomplete="off">
+            </div>
+            <button type="submit" class="btn">Login with Wallet</button>
+        </form>
+        
+        <div class="link-text">
+            <span id="registerLinkWrapper">Don't have an account? <a href="#" id="showRegister">Register Company</a></span>
+        </div>
+    </div>
+
+    <div id="registerScreen" class="auth-container hidden">
+        <div class="blockchain-badge">
+            <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                <path d="M12 2L2 7v10c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V7l-10-5z"/>
+            </svg>
+            <span>Blockchain Secured</span>
+        </div>
+        <h1>Company Registration</h1>
+        <p>Register your company and deploy ESOP smart contract</p>
+
+        <div id="registerAlertContainer"></div>
+
+        <form id="registerForm">
+            <div class="form-group">
+                <label>Company Name</label>
+                <input type="text" id="regName" required>
+            </div>
+            <div class="form-group">
+                <label>Company Email</label>
+                <input type="email" id="regEmail" required>
+            </div>
+            <div class="form-group">
+                <label>Total ESOP Shares</label>
+                <input type="number" id="regTotalShares" value="1000000" min="1000" required>
+            </div>
+            <div class="form-group">
+                <label>Token Symbol</label>
+                <input type="text" id="regTokenSymbol" placeholder="ESOP" maxlength="10" required>
+            </div>
+            <div class="form-group">
+                <label>Token Name</label>
+                <input type="text" id="regTokenName" placeholder="ESOP Token" required>
+            </div>
+            <div class="form-group">
+                <label>Connected Wallet</label>
+                <input type="text" id="regWallet" readonly placeholder="Connect MetaMask">
+                <small>Wallet will be connected automatically when you connect MetaMask</small>
+            </div>
+            <button type="submit" class="btn">Register Company & Deploy Smart Contract</button>
+        </form>
+        
+        <div class="link-text">
+            Already have an account? <a href="#" id="showLogin">Login</a>
+        </div>
+    </div>
+
+    <div id="adminDashboard" class="container hidden">
+        <div class="header">
+            <div class="header-info">
+                <h1>Admin Dashboard</h1>
+                <p>Manage ESOP Smart Contracts & Token Distribution</p>
+            </div>
+            <div class="header-actions">
+                <button class="btn-small btn-blockchain" onclick="showBlockchainTransactions()">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                        <path d="M12 2L2 7v10c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V7l-10-5z"/>
+                    </svg>
+                    Blockchain Ledger
+                </button>
+            <button class="btn-small" onclick="showAddEmployeeModal()">+ Create ESOP Contract</button>
+            <button class="btn-small btn-logout" id="disconnectBtn" onclick="logout()">Disconnect Wallet</button>
+            </div>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-label">Active Smart Contracts</div>
+                <div class="stat-value" id="adminTotalEmployees">0</div>
+                <div class="stat-subtext">Deployed contracts</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Total Tokens Minted</div>
+                <div class="stat-value" id="adminTotalShares">0</div>
+                <div class="stat-subtext">ESOP tokens</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Tokens Distributed</div>
+                <div class="stat-value" id="adminDistributed">0</div>
+                <div class="stat-subtext">Via smart contracts</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Pending Distributions</div>
+                <div class="stat-value" id="adminPending">0</div>
+                <div class="stat-subtext">Scheduled transfers</div>
+            </div>
+        </div>
+
+        <div class="table-container">
+            <h2>ESOP Smart Contracts</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Employee</th>
+                        <th>Wallet Address</th>
+                        <th>Contract Address</th>
+                        <th>Total Tokens</th>
+                        <th>Distributed</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="employeeTableBody">
+                    </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div id="employeeDashboard" class="container hidden">
+        <div class="header">
+            <div class="header-info">
+                <h1 id="empWelcome">My ESOP Dashboard</h1>
+                <p>Blockchain-Based Employee Stock Ownership Plan</p>
+            </div>
+            <div class="header-actions">
+                <button class="btn-small btn-blockchain" onclick="showMyTransactions()">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                        <path d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/>
+                    </svg>
+                    My Transactions
+                </button>
+                <button class="btn-small btn-logout" onclick="logout()">Disconnect Wallet</button>
+            </div>
+        </div>
+
+        <div class="wallet-info">
+            <div class="wallet-address">
+                <span class="wallet-label">Connected Wallet:</span>
+                <span id="empWalletAddress">0x...</span>
+                <button class="btn-copy" onclick="copyWalletAddress()">📋</button>
+            </div>
+            <div class="contract-address">
+                <span class="wallet-label">Smart Contract:</span>
+                <span id="empContractAddress">0x...</span>
+                <button class="btn-copy" onclick="copyContractAddress()">📋</button>
+            </div>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-label">Total ESOP Tokens</div>
+                <div class="stat-value" id="empTotalShares">0</div>
+                <div class="stat-subtext">Locked in smart contract</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Tokens Received</div>
+                <div class="stat-value" id="empReceivedShares">0</div>
+                <div class="stat-subtext" id="empPercentage">0% vested</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Next Distribution</div>
+                <div class="stat-value" id="empNextShares">0</div>
+                <div class="stat-subtext" id="empNextDate">-</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Token Value</div>
+                <div class="stat-value">$<span id="empTokenValue">0</span></div>
+                <div class="stat-subtext">Current market value</div>
+            </div>
+        </div>
+
+        <div class="main-content">
+            <div class="vesting-schedule">
+                <h2>Smart Contract Distribution Schedule</h2>
+                <div class="timeline" id="empTimeline">
+                    </div>
+            </div>
+
+            <div class="sidebar">
+                <div class="info-card">
+                    <h3>Smart Contract Details</h3>
+                    <div class="info-row">
+                        <span class="info-label">Deployment Date</span>
+                        <span class="info-value" id="empGrantDate">-</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Vesting Period</span>
+                        <span class="info-value" id="empPeriod">-</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Contract Status</span>
+                        <span class="info-value" style="color: #48bb78;">Active</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Completion Date</span>
+                        <span class="info-value" id="empCompletionDate">-</span>
+                    </div>
+                    <button class="btn" style="margin-top: 15px;" onclick="viewSmartContract()">View Smart Contract</button>
+                </div>
+
+                <div class="info-card">
+                    <h3>Token Summary</h3>
+                    <div class="info-row">
+                        <span class="info-label">Total Tokens</span>
+                        <span class="info-value" id="empSummaryTotal">0</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">In Wallet</span>
+                        <span class="info-value" style="color: #48bb78;" id="empSummaryReceived">0</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Locked</span>
+                        <span class="info-value" style="color: #ed8936;" id="empSummaryPending">0</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Next Unlock</span>
+                        <span class="info-value" id="empSummaryNextDate">-</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="chart-container">
+            <h2>Token Distribution Progress</h2>
+            <div style="display: flex; align-items: center; gap: 40px; flex-wrap: wrap;">
+                <svg class="pie-chart" viewBox="0 0 200 200" id="empPieChart">
+                    </svg>
+                <div class="legend">
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #48bb78;"></div>
+                        <span class="legend-label">Tokens in Wallet</span>
+                        <span class="legend-value" id="empLegendReceived">0</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #cbd5e0;"></div>
+                        <span class="legend-label">Locked Tokens</span>
+                        <span class="legend-value" id="empLegendPending">0</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #667eea;"></div>
+                        <span class="legend-label">Total Grant</span>
+                        <span class="legend-value" id="empLegendTotal">0</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="employeeModal" class="modal">
+        <div class="modal-content modal-large">
+            <div class="modal-header">
+                <h2 id="modalTitle">Deploy New ESOP Smart Contract</h2>
+                <button class="close-modal" onclick="closeEmployeeModal()">&times;</button>
+            </div>
+            <form id="employeeForm">
+                <input type="hidden" id="employeeId">
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Employee Name *</label>
+                        <input type="text" id="empFormName" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Email *</label>
+                        <input type="email" id="empFormEmail" required>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Ethereum Wallet Address *</label>
+                        <input type="text" id="empFormWallet" placeholder="0x..." pattern="^0x[a-fA-F0-9]{40}$" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Contract Address</label>
+                        <input type="text" id="empFormContractAddress" readonly style="background-color: #f0f0f0; cursor: not-allowed; border: 2px solid #e2e8f0;">
+                    </div>
+                </div>
+
+                <div class="form-section">
+                    <h3>Vesting Schedule Configuration</h3>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Total ESOP Tokens *</label>
+                            <input type="number" id="empFormTotalShares" min="1" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Vesting Start Date *</label>
+                            <input type="date" id="empFormGrantDate" required>
+                            <small>Must be a future date</small>
+                        </div>
+                    </div>
+
+                    <div class="vesting-schedule-builder">
+                        <div class="schedule-header">
+                            <h4>Custom Distribution Schedule</h4>
+                            <button type="button" class="btn-small" onclick="addVestingPeriod()">+ Add Period</button>
+                        </div>
+                        <div id="vestingPeriods">
+                            </div>
+                        <div class="schedule-summary">
+                            <span>Total Tokens Allocated:</span>
+                            <span id="totalAllocated">0</span>
+                            <span id="allocationStatus" class="status-text"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Contract Notes</label>
+                    <textarea id="empFormNotes" placeholder="Additional terms or conditions..."></textarea>
+                </div>
+
+                <div class="form-actions">
+                    <button type="button" class="btn btn-secondary" onclick="closeEmployeeModal()">Cancel</button>
+                    <button type="submit" class="btn" id="employeeFormSubmitBtn">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                            <path d="M12 2L2 7v10c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V7l-10-5z"/>
+                        </svg>
+                        Deploy Smart Contract
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="transactionsModal" class="modal">
+        <div class="modal-content modal-large">
+            <div class="modal-header">
+                <h2>Blockchain Transaction Ledger</h2>
+                <button class="close-modal" onclick="closeTransactionsModal()">&times;</button>
+            </div>
+            <div class="transactions-container">
+                <div class="transaction-filters">
+                    <input type="text" placeholder="Search by hash, address..." id="txSearch">
+                    <select id="txFilter">
+                        <option value="all">All Transactions</option>
+                        <option value="deployment">Contract Deployments</option>
+                        <option value="distribution">Token Distributions</option>
+                        <option value="pending">Pending</option>
+                    </select>
+                </div>
+                <table class="transactions-table">
+                    <thead>
+                        <tr>
+                            <th>Transaction Hash</th>
+                            <th>Type</th>
+                            <th>From</th>
+                            <th>To</th>
+                            <th>Tokens</th>
+                            <th>Date</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="transactionsTableBody">
+                        </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script type="module" src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js"></script>
+    <script type="module" src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js"></script>
+    
+    <script src="https://cdn.jsdelivr.net/npm/web3@4.2.0/dist/web3.min.js"></script>
+    
+    <script src="https://cdn.jsdelivr.net/npm/crypto-js@4.2.0/crypto-js.js"></script>
+    
+    <script src="database-structure.js"></script>
+    <script src="abi.js"></script>
+    <script src="web3-integration.js"></script>
+    <script src="data-integrity.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>
